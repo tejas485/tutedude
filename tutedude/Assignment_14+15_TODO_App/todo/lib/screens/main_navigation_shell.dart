@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/app_error_messages.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../widgets/sidebar_modules/profile_settings_view.dart'; // FIXED: Aligned target uri to the correct module file
@@ -50,7 +51,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final bool useInlineSidebar = screenWidth >= 1024;
 
     return Theme(
-      data: _isDarkMode ? ThemeData.dark(useMaterial3: true) : ThemeData.light(useMaterial3: true),
+      data: _isDarkMode
+          ? ThemeData.dark(useMaterial3: true)
+          : ThemeData.light(useMaterial3: true),
       child: Scaffold(
         key: _scaffoldKey,
         appBar: AppBar(
@@ -93,11 +96,26 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 },
                 extended: screenWidth > 1200,
                 destinations: const [
-                  NavigationRailDestination(icon: Icon(Icons.playlist_add_check), label: Text('Tasks')),
-                  NavigationRailDestination(icon: Icon(Icons.group), label: Text('Groups')),
-                  NavigationRailDestination(icon: Icon(Icons.message), label: Text('Messages')),
-                  NavigationRailDestination(icon: Icon(Icons.settings), label: Text('Profile')),
-                  NavigationRailDestination(icon: Icon(Icons.exit_to_app, color: Colors.red), label: Text('Logout')),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.playlist_add_check),
+                    label: Text('Tasks'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.group),
+                    label: Text('Groups'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.message),
+                    label: Text('Messages'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.settings),
+                    label: Text('Profile'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.exit_to_app, color: Colors.red),
+                    label: Text('Logout'),
+                  ),
                 ],
               ),
             if (useInlineSidebar) const VerticalDivider(width: 1),
@@ -114,16 +132,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                           prefixIcon: const Icon(Icons.search),
                           suffixIcon: _searchKeyword.isNotEmpty
                               ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchKeyword = '');
-                            },
-                          )
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchKeyword = '');
+                                  },
+                                )
                               : null,
                           border: const OutlineInputBorder(),
                         ),
-                        onChanged: (val) => setState(() => _searchKeyword = val),
+                        onChanged: (val) =>
+                            setState(() => _searchKeyword = val),
                       ),
                     ),
                   Expanded(child: _renderActiveViewBody()),
@@ -134,19 +153,50 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         ),
         floatingActionButton: _activeTab == 'tasks'
             ? FloatingActionButton.extended(
-          icon: const Icon(Icons.add),
-          label: const Text('New Task'),
-          onPressed: () => TaskDialogs.showAddTaskModal(context, (title, loc, start, end, priority) {
-            _dbService.addTodo(
-              title: title,
-              groupId: _globalSelectedGroupId,
-              location: loc,
-              startTime: start,
-              endTime: end,
-              priority: priority,
-            );
-          }),
-        )
+                icon: const Icon(Icons.add),
+                label: const Text('New Task'),
+                onPressed: () => TaskDialogs.showAddTaskModal(context, (
+                  title,
+                  loc,
+                  start,
+                  end,
+                  reminder,
+                  priority,
+                ) async {
+                  try {
+                    await _dbService.addTodo(
+                      title: title,
+                      groupId: _globalSelectedGroupId,
+                      location: loc,
+                      startTime: start,
+                      endTime: end,
+                      reminderTime: reminder,
+                      priority: priority,
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Task saved successfully.'),
+                        ),
+                      );
+                    }
+                  } catch (error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            AppErrorMessages.from(
+                              error,
+                              fallback:
+                                  'We could not save this task. Please check your connection and try again.',
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                  }
+                }),
+              )
             : null,
       ),
     );
@@ -154,15 +204,22 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   Widget _renderActiveViewBody() {
     if (_activeTab == 'groups') {
-      return GroupsTabView(onGroupSelected: (id) {
-        setState(() {
-          _globalSelectedGroupId = id;
-          _activeTab = 'tasks';
-        });
-      });
+      return GroupsTabView(
+        onGroupSelected: (id) {
+          setState(() {
+            _globalSelectedGroupId = id;
+            _activeTab = 'tasks';
+          });
+        },
+      );
     }
     if (_activeTab == 'messages') return const MessageTabView();
-    if (_activeTab == 'profile') return const ProfileSettingsView(); // Verified type mapping resolution
-    return TaskStreamView(selectedGroupId: _globalSelectedGroupId, searchKeyword: _searchKeyword);
+    if (_activeTab == 'profile') {
+      return const ProfileSettingsView();
+    }
+    return TaskStreamView(
+      selectedGroupId: _globalSelectedGroupId,
+      searchKeyword: _searchKeyword,
+    );
   }
 }

@@ -37,30 +37,52 @@ class TeamRolesManager extends StatelessWidget {
 
           return ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(memberUid.length > 8 ? '${memberUid.substring(0, 8)}...' : memberUid),
-            subtitle: Text('Current: $roleTitle', style: const TextStyle(fontSize: 12)),
+            title: Text(
+              memberUid.length > 8
+                  ? '${memberUid.substring(0, 8)}...'
+                  : memberUid,
+            ),
+            subtitle: Text(
+              'Current: $roleTitle',
+              style: const TextStyle(fontSize: 12),
+            ),
             trailing: group.founder == currentUid
                 ? PopupMenuButton<String>(
-              onSelected: (action) async {
-                // Confirmation: Role Clearance Interceptor
-                bool proceed = await TaskDialogs.confirmAction(
-                  context,
-                  "Confirm Update",
-                  "Are you sure you want to alter this teammate's authorization clearance parameters inside this group?",
-                );
+                    onSelected: (action) async {
+                      // Confirmation: Role Clearance Interceptor
+                      bool proceed = await TaskDialogs.confirmAction(
+                        context,
+                        "Confirm Update",
+                        "Are you sure you want to alter this teammate's authorization clearance parameters inside this group?",
+                      );
 
-                if (proceed) {
-                  if (action == 'admin') _dbService.promoteToAdmin(group.id, memberUid);
-                  if (action == 'coord') _dbService.promoteToCoordinator(group.id, memberUid);
-                  if (action == 'member') _dbService.demoteToMember(group.id, memberUid);
-                }
-              },
-              itemBuilder: (context) => [
-                const PopupMenuItem(value: 'admin', child: Text('Make Admin')),
-                const PopupMenuItem(value: 'coord', child: Text('Make Coordinator')),
-                const PopupMenuItem(value: 'member', child: Text('Demote to Regular')),
-              ],
-            )
+                      if (proceed) {
+                        if (action == 'admin') {
+                          _dbService.promoteToAdmin(group.id, memberUid);
+                        }
+                        if (action == 'coord') {
+                          _dbService.promoteToCoordinator(group.id, memberUid);
+                        }
+                        if (action == 'member') {
+                          _dbService.demoteToMember(group.id, memberUid);
+                        }
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'admin',
+                        child: Text('Make Admin'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'coord',
+                        child: Text('Make Coordinator'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'member',
+                        child: Text('Demote to Regular'),
+                      ),
+                    ],
+                  )
                 : null,
           );
         }),

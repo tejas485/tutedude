@@ -30,24 +30,27 @@ class GroupSelector extends StatelessWidget {
                 selected: selectedGroupId == null,
                 onSelected: (val) => onGroupChanged(null),
               ),
-              ...groups.map((GroupModel g) => Padding(
-                padding: const EdgeInsets.only(left: 8.0),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ChoiceChip(
-                      label: Text(g.name),
-                      selected: selectedGroupId == g.id,
-                      onSelected: (val) => onGroupChanged(g.id),
-                    ),
-                    if (selectedGroupId == g.id)
-                      IconButton(
-                        icon: const Icon(Icons.copy, size: 16),
-                        onPressed: () => Clipboard.setData(ClipboardData(text: g.id)),
+              ...groups.map(
+                (GroupModel g) => Padding(
+                  padding: const EdgeInsets.only(left: 8.0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ChoiceChip(
+                        label: Text(g.name),
+                        selected: selectedGroupId == g.id,
+                        onSelected: (val) => onGroupChanged(g.id),
                       ),
-                  ],
+                      if (selectedGroupId == g.id)
+                        IconButton(
+                          icon: const Icon(Icons.copy, size: 16),
+                          onPressed: () =>
+                              Clipboard.setData(ClipboardData(text: g.id)),
+                        ),
+                    ],
+                  ),
                 ),
-              )),
+              ),
             ],
           ),
         );

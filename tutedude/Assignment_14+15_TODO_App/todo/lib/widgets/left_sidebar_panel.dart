@@ -46,7 +46,7 @@ class _LeftSidebarPanelState extends State<LeftSidebarPanel> {
             stream: _dbService.myGroups,
             builder: (context, snapshot) {
               final group = (snapshot.data ?? []).firstWhere(
-                    (g) => g.id == widget.selectedGroupId,
+                (g) => g.id == widget.selectedGroupId,
                 orElse: () => GroupModel(
                   id: '',
                   name: '',
@@ -68,7 +68,13 @@ class _LeftSidebarPanelState extends State<LeftSidebarPanel> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Collaboration Hub', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          const Text(
+                            'Collaboration Hub',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                           if (widget.showCloseButton)
                             IconButton(
                               icon: const Icon(Icons.close, color: Colors.grey),
@@ -86,12 +92,17 @@ class _LeftSidebarPanelState extends State<LeftSidebarPanel> {
                           child: ElevatedButton.icon(
                             icon: const Icon(Icons.fullscreen),
                             label: const Text('Open Fullscreen Chat'),
-                            style: ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple, foregroundColor: Colors.white),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.deepPurple,
+                              foregroundColor: Colors.white,
+                            ),
                             onPressed: () {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => FullscreenChatTheater(currentGroupId: widget.selectedGroupId!),
+                                  builder: (context) => FullscreenChatTheater(
+                                    currentGroupId: widget.selectedGroupId!,
+                                  ),
                                 ),
                               );
                             },
@@ -112,7 +123,6 @@ class _LeftSidebarPanelState extends State<LeftSidebarPanel> {
     );
   }
 
-
   Widget _buildWelcomeNoteCustomizer(GroupModel group) {
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
     if (!group.admins.contains(currentUid)) {
@@ -123,15 +133,27 @@ class _LeftSidebarPanelState extends State<LeftSidebarPanel> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 32),
-        const Text('Custom Automated Note', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+        const Text(
+          'Custom Automated Note',
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+        ),
         const SizedBox(height: 8),
-        TextField(controller: _welcomeNoteController, decoration: const InputDecoration(hintText: 'Add custom introductory mail note...', border: OutlineInputBorder())),
+        TextField(
+          controller: _welcomeNoteController,
+          decoration: const InputDecoration(
+            hintText: 'Add custom introductory mail note...',
+            border: OutlineInputBorder(),
+          ),
+        ),
         const SizedBox(height: 6),
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () {
-              _dbService.updateCustomWelcomeNote(group.id, _welcomeNoteController.text);
+              _dbService.updateCustomWelcomeNote(
+                group.id,
+                _welcomeNoteController.text,
+              );
               _welcomeNoteController.clear();
             },
             child: const Text('Update Template'),

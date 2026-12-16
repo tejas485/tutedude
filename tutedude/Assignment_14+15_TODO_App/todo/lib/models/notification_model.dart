@@ -6,7 +6,8 @@ class NotificationModel {
   final String type; // 'application', 'approval', 'comment', or 'direct_chat'
   final DateTime timestamp;
   final bool isRead;
-  final bool isStale; // Core lifecycle tracking flag mapping for archive filters
+  final bool
+  isStale; // Core lifecycle tracking flag mapping for archive filters
 
   NotificationModel({
     required this.id,
@@ -35,7 +36,8 @@ class NotificationModel {
       type: data['type'] ?? 'info',
       timestamp: (data['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
       isRead: data['isRead'] ?? false,
-      isStale: data['isStale'] ?? false, // Defaults seamlessly to active/unarchived
+      isStale:
+          data['isStale'] ?? false, // Defaults seamlessly to active/unarchived
     );
   }
 }

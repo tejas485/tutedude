@@ -30,17 +30,25 @@ class MessageTabView extends StatelessWidget {
               title: Text(group.name),
               trailing: Container(
                 padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(color: Colors.deepPurple, shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                  color: Colors.deepPurple,
+                  shape: BoxShape.circle,
+                ),
                 child: const Text(
                   '2',
-                  style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => FullscreenChatTheater(currentGroupId: group.id),
+                    builder: (context) =>
+                        FullscreenChatTheater(currentGroupId: group.id),
                   ),
                 );
               },

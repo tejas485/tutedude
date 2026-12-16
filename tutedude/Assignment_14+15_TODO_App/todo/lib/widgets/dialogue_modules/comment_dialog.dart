@@ -5,7 +5,10 @@ class CommentDialog extends StatefulWidget {
 
   const CommentDialog({super.key, required this.onAddComment});
 
-  static void show(BuildContext context, Function(String commentary) onAddComment) {
+  static void show(
+    BuildContext context,
+    Function(String commentary) onAddComment,
+  ) {
     showDialog(
       context: context,
       builder: (context) => CommentDialog(onAddComment: onAddComment),

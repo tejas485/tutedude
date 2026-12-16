@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import '../widgets/task_dialogs.dart';
+import '../utils/app_error_messages.dart';
 
 class AuthScreen extends StatefulWidget {
   final String? deepLinkedGroupId;
@@ -33,7 +34,11 @@ class _AuthScreenState extends State<AuthScreen> {
 
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your email address to receive a recovery link.')),
+        const SnackBar(
+          content: Text(
+            'Please enter your email address to receive a recovery link.',
+          ),
+        ),
       );
       return;
     }
@@ -53,28 +58,42 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Success! A secure password recovery link has been dispatched to your inbox.'),
+            content: Text(
+              'If an account exists for this email address, a password recovery link will be sent.',
+            ),
             backgroundColor: Colors.green,
           ),
         );
       }
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (error) {
       if (mounted) {
-        String errorMessage = 'An authentication conflict occurred.';
-        if (e.code == 'too-many-requests') {
-          errorMessage = 'Security Limit Triggered: Too many rapid requests. Please wait a few minutes.';
-        } else if (e.code == 'user-not-found' || e.code == 'invalid-email') {
-          errorMessage = 'Identity Verification Block: No registered or valid profile found matching that email footprint.';
-        }
-
+        // Keep account-existence details private to prevent email enumeration.
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage), backgroundColor: Colors.redAccent),
+          SnackBar(
+            content: Text(
+              error.code == 'too-many-requests'
+                  ? AppErrorMessages.from(error)
+                  : AppErrorMessages.passwordResetGenericSuccess(),
+            ),
+            backgroundColor: error.code == 'too-many-requests'
+                ? Colors.redAccent
+                : Colors.green,
+          ),
         );
       }
-    } catch (e) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('System Exception: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(
+            content: Text(
+              AppErrorMessages.from(
+                error,
+                fallback:
+                    'We could not process your password recovery request. Please try again.',
+              ),
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
     } finally {
@@ -90,7 +109,9 @@ class _AuthScreenState extends State<AuthScreen> {
     if (email.isEmpty || password.isEmpty) return;
     if (!_isLogin && name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your full name to create an account.')),
+        const SnackBar(
+          content: Text('Please enter your full name to create an account.'),
+        ),
       );
       return;
     }
@@ -104,7 +125,17 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppErrorMessages.from(
+                e,
+                fallback:
+                    'We could not sign you in. Check your details and connection, then try again.',
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -113,7 +144,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final double cardWidth = MediaQuery.of(context).size.width > 600 ? 450 : double.infinity;
+    final double cardWidth = MediaQuery.of(context).size.width > 600
+        ? 450
+        : double.infinity;
 
     return Scaffold(
       body: Center(
@@ -124,10 +157,16 @@ class _AuthScreenState extends State<AuthScreen> {
             padding: const EdgeInsets.all(32.0),
             decoration: MediaQuery.of(context).size.width > 600
                 ? BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 15, offset: Offset(0, 5))],
-            )
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 15,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  )
                 : null,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -197,20 +236,22 @@ class _AuthScreenState extends State<AuthScreen> {
                 _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : ElevatedButton(
-                  onPressed: _submit,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: Colors.deepPurple,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: Text(_isLogin ? 'Sign In' : 'Sign Up'),
-                ),
+                        onPressed: _submit,
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          backgroundColor: Colors.deepPurple,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: Text(_isLogin ? 'Sign In' : 'Sign Up'),
+                      ),
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: () => setState(() => _isLogin = !_isLogin),
-                  child: Text(_isLogin
-                      ? 'Don\'t have an account? Sign Up'
-                      : 'Already have an account? Sign In'),
+                  child: Text(
+                    _isLogin
+                        ? 'Don\'t have an account? Sign Up'
+                        : 'Already have an account? Sign In',
+                  ),
                 ),
               ],
             ),

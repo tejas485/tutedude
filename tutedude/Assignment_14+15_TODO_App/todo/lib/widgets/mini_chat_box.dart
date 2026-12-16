@@ -56,7 +56,10 @@ class _MiniChatBoxState extends State<MiniChatBox> {
         children: [
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream: _dbService.watchLiveChatFeed(widget.groupId, widget.candidateUid),
+              stream: _dbService.watchLiveChatFeed(
+                widget.groupId,
+                widget.candidateUid,
+              ),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -64,7 +67,10 @@ class _MiniChatBoxState extends State<MiniChatBox> {
                 final docs = snapshot.data!.docs;
                 if (docs.isEmpty) {
                   return const Center(
-                    child: Text('No messages yet. Type below to chat.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    child: Text(
+                      'No messages yet. Type below to chat.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
                   );
                 }
 
@@ -77,24 +83,40 @@ class _MiniChatBoxState extends State<MiniChatBox> {
                     final bool isMe = data['senderId'] == currentUid;
 
                     return Align(
-                      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                      alignment: isMe
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
                       child: Container(
                         margin: const EdgeInsets.symmetric(vertical: 2),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
-                          color: isMe ? Colors.deepPurple.withValues(alpha: 0.1) : Colors.black12,
+                          color: isMe
+                              ? Colors.deepPurple.withValues(alpha: 0.1)
+                              : Colors.black12,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Column(
                           // Fixed: Corrected alignment identity name token here
-                          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                          crossAxisAlignment: isMe
+                              ? CrossAxisAlignment.end
+                              : CrossAxisAlignment.start,
                           children: [
                             Text(
                               '${data['senderName']} (${data['senderRole']})',
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.blueGrey),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blueGrey,
+                              ),
                             ),
                             const SizedBox(height: 2),
-                            Text(data['text'] ?? '', style: const TextStyle(fontSize: 13)),
+                            Text(
+                              data['text'] ?? '',
+                              style: const TextStyle(fontSize: 13),
+                            ),
                           ],
                         ),
                       ),
@@ -122,12 +144,16 @@ class _MiniChatBoxState extends State<MiniChatBox> {
                 ),
                 const SizedBox(width: 4),
                 IconButton(
-                  icon: const Icon(Icons.send, color: Colors.deepPurple, size: 20),
+                  icon: const Icon(
+                    Icons.send,
+                    color: Colors.deepPurple,
+                    size: 20,
+                  ),
                   onPressed: _sendMessage,
                 ),
               ],
             ),
-          )
+          ),
         ],
       ),
     );

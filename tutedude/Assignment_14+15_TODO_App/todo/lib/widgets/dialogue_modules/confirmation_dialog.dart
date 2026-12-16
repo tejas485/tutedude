@@ -4,13 +4,22 @@ class ConfirmationDialog extends StatelessWidget {
   final String title;
   final String content;
 
-  const ConfirmationDialog({super.key, required this.title, required this.content});
+  const ConfirmationDialog({
+    super.key,
+    required this.title,
+    required this.content,
+  });
 
-  static Future<bool> show(BuildContext context, String title, String content) async {
+  static Future<bool> show(
+    BuildContext context,
+    String title,
+    String content,
+  ) async {
     return await showDialog<bool>(
-      context: context,
-      builder: (context) => ConfirmationDialog(title: title, content: content),
-    ) ??
+          context: context,
+          builder: (context) =>
+              ConfirmationDialog(title: title, content: content),
+        ) ??
         false;
   }
 

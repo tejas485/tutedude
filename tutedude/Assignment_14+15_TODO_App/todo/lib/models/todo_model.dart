@@ -10,9 +10,12 @@ class TodoModel {
   final String? location;
   final DateTime? startTime;
   final DateTime? endTime;
+  final DateTime? reminderTime;
+  final bool reminderEnabled;
   final DateTime timestamp;
   final List<Map<String, dynamic>> comments;
   final String priority;
+  final int progress;
 
   // Track reminder triggers to prevent double notification bursts
   final List<String> triggeredMilestones;
@@ -27,9 +30,12 @@ class TodoModel {
     this.location,
     this.startTime,
     this.endTime,
+    this.reminderTime,
+    this.reminderEnabled = false,
     required this.timestamp,
     required this.comments,
     required this.priority,
+    this.progress = 0,
     required this.triggeredMilestones,
   });
 
@@ -43,9 +49,14 @@ class TodoModel {
       'location': location,
       'startTime': startTime != null ? Timestamp.fromDate(startTime!) : null,
       'endTime': endTime != null ? Timestamp.fromDate(endTime!) : null,
+      'reminderTime': reminderEnabled && reminderTime != null
+          ? Timestamp.fromDate(reminderTime!)
+          : null,
+      'reminderEnabled': reminderEnabled,
       'timestamp': FieldValue.serverTimestamp(),
       'comments': comments,
       'priority': priority,
+      'progress': progress.clamp(0, 100).toInt(),
       'triggeredMilestones': triggeredMilestones,
     };
   }
@@ -67,9 +78,16 @@ class TodoModel {
       location: data['location'],
       startTime: (data['startTime'] as Timestamp?)?.toDate(),
       endTime: (data['endTime'] as Timestamp?)?.toDate(),
+      reminderTime: (data['reminderTime'] as Timestamp?)?.toDate(),
+      reminderEnabled: data['reminderEnabled'] as bool? ?? false,
       timestamp: (data['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
       comments: parsedComments,
       priority: data['priority'] ?? 'Medium',
+      progress:
+          ((data['progress'] as num?)?.toInt() ??
+                  (data['isCompleted'] == true ? 100 : 0))
+              .clamp(0, 100)
+              .toInt(),
       triggeredMilestones: List<String>.from(data['triggeredMilestones'] ?? []),
     );
   }

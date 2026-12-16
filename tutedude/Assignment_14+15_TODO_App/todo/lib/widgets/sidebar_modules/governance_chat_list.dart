@@ -30,13 +30,17 @@ class GovernanceChatList extends StatelessWidget {
         const Divider(height: 32),
         const Text(
           'Pending Approvals & Chat',
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.deepOrange,
+          ),
         ),
         const SizedBox(height: 8),
         ...group.pendingApplications.entries.map((entry) {
           final candidateId = entry.key;
           final data = entry.value as Map<String, dynamic>;
-          final candidateLabel = data['displayName'] ?? data['email'] ?? 'Unknown applicant';
+          final candidateLabel =
+              data['displayName'] ?? data['email'] ?? 'Unknown applicant';
 
           return Card(
             color: Colors.amber.withValues(alpha: 0.05),
@@ -50,7 +54,13 @@ class GovernanceChatList extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text(candidateLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        child: Text(
+                          candidateLabel,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
                       ),
                       ElevatedButton(
                         onPressed: () async {
@@ -61,17 +71,26 @@ class GovernanceChatList extends StatelessWidget {
                             "Grant full workspace access clearance to this applicant and add them to the team directory?",
                           );
                           if (proceed) {
-                            _dbService.instantApproveUser(group.id, candidateId);
+                            _dbService.instantApproveUser(
+                              group.id,
+                              candidateId,
+                            );
                           }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.green,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           minimumSize: Size.zero,
                         ),
-                        child: const Text('Approve', style: TextStyle(fontSize: 11)),
-                      )
+                        child: const Text(
+                          'Approve',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),

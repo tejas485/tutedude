@@ -28,7 +28,9 @@ class GroupModel {
       admins: List<String>.from(data['admins'] ?? []),
       coordinators: List<String>.from(data['coordinators'] ?? []),
       members: List<String>.from(data['members'] ?? []),
-      pendingApplications: Map<String, dynamic>.from(data['pendingApplications'] ?? {}),
+      pendingApplications: Map<String, dynamic>.from(
+        data['pendingApplications'] ?? {},
+      ),
     );
   }
 }

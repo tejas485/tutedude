@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/app_error_messages.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/database_service.dart';
 
@@ -49,29 +50,47 @@ class ProfileSettingsDialog {
               onPressed: isSaving
                   ? null
                   : () async {
-                if (nameController.text.trim().isNotEmpty) {
-                  setModalState(() => isSaving = true);
-                  try {
-                    await dbService.updateProfileDisplayName(nameController.text.trim());
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Display name updated successfully!')),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Update failed: $e')),
-                      );
-                    }
-                  } finally {
-                    setModalState(() => isSaving = false);
-                  }
-                }
-              },
+                      if (nameController.text.trim().isNotEmpty) {
+                        setModalState(() => isSaving = true);
+                        try {
+                          await dbService.updateProfileDisplayName(
+                            nameController.text.trim(),
+                          );
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Display name updated successfully!',
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppErrorMessages.from(
+                                    e,
+                                    fallback:
+                                        'Your profile could not be updated. Please try again.',
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        } finally {
+                          setModalState(() => isSaving = false);
+                        }
+                      }
+                    },
               child: isSaving
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('Save Changes'),
             ),
           ],

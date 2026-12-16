@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/app_error_messages.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/database_service.dart';
 
@@ -27,21 +28,40 @@ class _UserSearchDelegateState extends State<UserSearchDelegate> {
     });
 
     try {
-      // Direct Cloud lookup check matching the user's specific unique hardware ID entry path
-      final doc = await FirebaseFirestore.instance.collection('users').doc(inputId).get();
-      if (doc.exists && mounted) {
+      final normalized = inputId.startsWith('@')
+          ? inputId.toLowerCase()
+          : '@${inputId.toLowerCase()}';
+      final results = await FirebaseFirestore.instance
+          .collection('public_profiles')
+          .where('username', isEqualTo: normalized)
+          .limit(1)
+          .get();
+      if (results.docs.isNotEmpty && mounted) {
+        final profile = results.docs.first;
         setState(() {
-          _foundUserData = doc.data();
-          _targetUid = doc.id;
+          _foundUserData = profile.data();
+          _targetUid = profile.id;
         });
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No teammate located matching that Unique User ID.')),
+          const SnackBar(
+            content: Text('No teammate found with that username.'),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Search Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppErrorMessages.from(
+                e,
+                fallback:
+                    'We could not search for that user. Check your connection and try again.',
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSearching = false);
@@ -68,8 +88,12 @@ class _UserSearchDelegateState extends State<UserSearchDelegate> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Teammate Directory Search (Instagram Model)',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.blueGrey),
+            'Find teammates by username',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: Colors.blueGrey,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -78,7 +102,7 @@ class _UserSearchDelegateState extends State<UserSearchDelegate> {
                 child: TextField(
                   controller: _searchController,
                   decoration: const InputDecoration(
-                    hintText: 'Enter exact Unique User ID (UID)...',
+                    hintText: 'Search username (e.g. @alex_123)...',
                     prefixIcon: Icon(Icons.badge),
                     isDense: true,
                     border: OutlineInputBorder(),
@@ -89,7 +113,14 @@ class _UserSearchDelegateState extends State<UserSearchDelegate> {
               const SizedBox(width: 8),
               IconButton.filled(
                 icon: _isSearching
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Icon(Icons.search),
                 onPressed: _executeUserLookup,
               ),
@@ -100,26 +131,61 @@ class _UserSearchDelegateState extends State<UserSearchDelegate> {
             Card(
               color: Colors.blue.withValues(alpha: 0.05),
               child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.verified_user, color: Colors.blue)),
-                title: const Text('Teammate Identity Matched', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                subtitle: Text('ID footprint footprint: ${_targetUid!.substring(0, 12)}...', style: const TextStyle(fontSize: 11)),
+                leading: const CircleAvatar(
+                  child: Icon(Icons.verified_user, color: Colors.blue),
+                ),
+                title: const Text(
+                  'Teammate Identity Matched',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                subtitle: Text(
+                  '@${_foundUserData?['username'] ?? ''} · ${_foundUserData?['displayName'] ?? 'User'}',
+                  style: const TextStyle(fontSize: 11),
+                ),
                 trailing: IconButton(
-                  icon: const Icon(Icons.chat_bubble_outline, color: Colors.blue),
+                  icon: const Icon(
+                    Icons.chat_bubble_outline,
+                    color: Colors.blue,
+                  ),
                   tooltip: 'Initialize Secure P2P Direct Chat Thread',
-                  onPressed: () {
-                    // Triggers the direct conversation broker
-                    _dbService.sendDirectChatMessage(_targetUid!, 'Hello! I located your profile string via the unique ID locator directory.', 'Teammate');
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Direct chat thread created! Check your Messages tab.')),
-                    );
+                  onPressed: () async {
+                    try {
+                      await _dbService.sendDirectChatMessage(
+                        _targetUid!,
+                        'Hello! I found your profile through username search.',
+                        'Teammate',
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Message sent. Open Messages to continue.',
+                            ),
+                          ),
+                        );
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              AppErrorMessages.from(
+                                error,
+                                fallback:
+                                    'We could not start this conversation. Please try again.',
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    }
                   },
                 ),
               ),
             ),
-          ]
+          ],
         ],
       ),
     );
   }
 }
-

@@ -29,14 +29,15 @@ class _GroupsTabViewState extends State<GroupsTabView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
             children: [
               ElevatedButton.icon(
                 icon: const Icon(Icons.add_box),
                 label: const Text('Create New Group'),
                 onPressed: _showCreateDialog,
               ),
-              const SizedBox(width: 12),
               ElevatedButton.icon(
                 icon: const Icon(Icons.link),
                 label: const Text('Join Group by Token ID'),
@@ -45,7 +46,10 @@ class _GroupsTabViewState extends State<GroupsTabView> {
             ],
           ),
           const Divider(height: 40),
-          const Text('My Enrolled Groups', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const Text(
+            'My Enrolled Groups',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
           const SizedBox(height: 12),
           Expanded(
             child: StreamBuilder<List<GroupModel>>(
@@ -56,7 +60,11 @@ class _GroupsTabViewState extends State<GroupsTabView> {
                 }
                 final groups = snapshot.data ?? [];
                 if (groups.isEmpty) {
-                  return const Center(child: Text('You are not currently enrolled in any workspace group.'));
+                  return const Center(
+                    child: Text(
+                      'You are not currently enrolled in any workspace group.',
+                    ),
+                  );
                 }
 
                 return ListView.builder(
@@ -65,7 +73,10 @@ class _GroupsTabViewState extends State<GroupsTabView> {
                     final group = groups[idx];
                     return Card(
                       child: ListTile(
-                        leading: const Icon(Icons.folder_shared, color: Colors.deepPurple),
+                        leading: const Icon(
+                          Icons.folder_shared,
+                          color: Colors.deepPurple,
+                        ),
                         title: Text(group.name),
                         subtitle: Text('ID Token: ${group.id}'),
                         trailing: const Icon(Icons.arrow_forward_ios, size: 14),
@@ -76,7 +87,7 @@ class _GroupsTabViewState extends State<GroupsTabView> {
                 );
               },
             ),
-          )
+          ),
         ],
       ),
     );
@@ -87,9 +98,15 @@ class _GroupsTabViewState extends State<GroupsTabView> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Create New Workspace'),
-        content: TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Group Name')),
+        content: TextField(
+          controller: _nameController,
+          decoration: const InputDecoration(labelText: 'Group Name'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               if (_nameController.text.trim().isNotEmpty) {
@@ -110,9 +127,15 @@ class _GroupsTabViewState extends State<GroupsTabView> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Join Private Workspace'),
-        content: TextField(controller: _idController, decoration: const InputDecoration(labelText: 'Secret Group ID Token')),
+        content: TextField(
+          controller: _idController,
+          decoration: const InputDecoration(labelText: 'Secret Group ID Token'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               if (_idController.text.trim().isNotEmpty) {

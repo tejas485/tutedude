@@ -59,7 +59,9 @@ class _GroupActionsPanelState extends State<GroupActionsPanel> {
           child: ElevatedButton(
             onPressed: () async {
               if (_joinGroupIdController.text.trim().isNotEmpty) {
-                await _dbService.applyToGroup(_joinGroupIdController.text.trim());
+                await _dbService.applyToGroup(
+                  _joinGroupIdController.text.trim(),
+                );
                 _joinGroupIdController.clear();
               }
             },

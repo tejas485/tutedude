@@ -32,36 +32,52 @@ class CandidateView extends StatelessWidget {
             final data = snapshot.data!.data() as Map<String, dynamic>? ?? {};
             final pending = data['pendingApplications'] ?? {};
             final candidateData = pending[uid] ?? {};
-            final oneWayMessage = candidateData['oneWayMessage'] ?? 'Your application is currently pending executive authority review.';
+            final oneWayMessage =
+                candidateData['oneWayMessage'] ??
+                'Your application is currently pending executive authority review.';
 
             return Padding(
               padding: const EdgeInsets.all(24.0),
               child: Card(
                 elevation: 4,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Container(
                   width: 450,
                   padding: const EdgeInsets.all(32.0),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.hourglass_top, size: 64, color: Colors.deepOrange),
+                      const Icon(
+                        Icons.hourglass_top,
+                        size: 64,
+                        color: Colors.deepOrange,
+                      ),
                       const SizedBox(height: 24),
                       Text(
                         'Join Request Lodged',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         'Group Name: ${data['name'] ?? "Unnamed workspace"}',
-                        style: const TextStyle(color: Colors.grey, fontSize: 14),
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 14,
+                        ),
                       ),
                       const Divider(height: 40),
                       const Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
                           'Secure Broadcast Stream:',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blueGrey),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blueGrey,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -74,7 +90,10 @@ class CandidateView extends StatelessWidget {
                         ),
                         child: Text(
                           oneWayMessage,
-                          style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontStyle: FontStyle.italic,
+                          ),
                           textAlign: TextAlign.start,
                         ),
                       ),

@@ -38,28 +38,53 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Security Credentials Hub', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Security Credentials Hub',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 16),
             FutureBuilder<DocumentSnapshot>(
-              future: FirebaseFirestore.instance.collection('users').doc(currentUid).get(),
+              future: FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(currentUid)
+                  .get(),
               builder: (context, snapshot) {
-                if (!snapshot.hasData || !snapshot.data!.exists) return const SizedBox();
-                final data = snapshot.data!.data() as Map<String, dynamic>? ?? {};
-                final String userUniqueId = data['uniqueId'] ?? '@generating_id...';
+                if (!snapshot.hasData || !snapshot.data!.exists) {
+                  return const SizedBox();
+                }
+                final data =
+                    snapshot.data!.data() as Map<String, dynamic>? ?? {};
+                final String userUniqueId =
+                    data['uniqueId'] ?? '@generating_id...';
 
                 return Card(
                   color: Colors.deepPurple.withValues(alpha: 0.05),
                   child: ListTile(
-                    leading: const Icon(Icons.alternate_email, color: Colors.deepPurple),
-                    title: const Text('My Unique Workspace Handle ID', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                    subtitle: Text(userUniqueId, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.deepPurple)),
+                    leading: const Icon(
+                      Icons.alternate_email,
+                      color: Colors.deepPurple,
+                    ),
+                    title: const Text(
+                      'My Unique Workspace Handle ID',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    subtitle: Text(
+                      userUniqueId,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Colors.deepPurple,
+                      ),
+                    ),
                     trailing: IconButton(
                       icon: const Icon(Icons.copy, size: 18),
                       tooltip: 'Copy Unique ID Handle String',
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: userUniqueId));
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Unique ID tag copied to clipboard!')),
+                          const SnackBar(
+                            content: Text('Unique ID tag copied to clipboard!'),
+                          ),
                         );
                       },
                     ),
@@ -68,7 +93,13 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
               },
             ),
             const Divider(height: 32),
-            TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Change Display Name', border: OutlineInputBorder())),
+            TextField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Change Display Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
             const SizedBox(height: 8),
             ElevatedButton(
               onPressed: () async {
@@ -77,12 +108,20 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
                   "Confirm Update",
                   "Do you want to change your public display name string moniker across the team directory index?",
                 );
-                if (proceed) _dbService.updateProfileDisplayName(_nameCtrl.text);
+                if (proceed) {
+                  _dbService.updateProfileDisplayName(_nameCtrl.text);
+                }
               },
               child: const Text('Update Profile Name'),
             ),
             const Divider(height: 40),
-            TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'New Primary Email Login Address ID', border: OutlineInputBorder())),
+            TextField(
+              controller: _emailCtrl,
+              decoration: const InputDecoration(
+                labelText: 'New Primary Email Login Address ID',
+                border: OutlineInputBorder(),
+              ),
+            ),
             const SizedBox(height: 8),
             ElevatedButton(
               onPressed: () async {
@@ -96,7 +135,14 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
               child: const Text('Verify & Change Email ID'),
             ),
             const Divider(height: 40),
-            TextField(controller: _passCtrl, decoration: const InputDecoration(labelText: 'New Secret Password Account Token', border: OutlineInputBorder()), obscureText: true),
+            TextField(
+              controller: _passCtrl,
+              decoration: const InputDecoration(
+                labelText: 'New Secret Password Account Token',
+                border: OutlineInputBorder(),
+              ),
+              obscureText: true,
+            ),
             const SizedBox(height: 8),
             ElevatedButton(
               onPressed: () async {

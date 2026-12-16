@@ -1,0 +1,213 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(userId) { return signedIn() && request.auth.uid == userId; }
+    function groupExists(groupId) {
+      return exists(/databases/$(database)/documents/groups/$(groupId));
+    }
+    function isGroupMember(groupId) {
+      return signedIn() && groupExists(groupId)
+        && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.members;
+    }
+    function isGroupAdmin(groupId) {
+      return signedIn() && groupExists(groupId)
+        && (request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.admins
+          || request.auth.uid == get(/databases/$(database)/documents/groups/$(groupId)).data.founder);
+    }
+    function isTaskOwnerOrAdmin() {
+      return signedIn() && (resource.data.createdBy == request.auth.uid
+        || (resource.data.groupId is string && isGroupAdmin(resource.data.groupId)));
+    }
+    function isDirectChatParticipant(roomId) {
+      return signedIn() && roomId.split('_').size() == 2
+        && request.auth.uid in roomId.split('_');
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['uniqueId','uniqueIdHash','displayNameHash','emailHash','createdAt','deviceTokens'])
+        && request.resource.data.keys().hasAll(['uniqueId','uniqueIdHash','displayNameHash','emailHash'])
+        && request.resource.data.uniqueId is string
+        && request.resource.data.uniqueIdHash is string
+        && request.resource.data.displayNameHash is string
+        && request.resource.data.emailHash is string
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp)
+        && (!('deviceTokens' in request.resource.data) || request.resource.data.deviceTokens is list);
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['uniqueId','uniqueIdHash','displayNameHash','emailHash','deviceTokens'])
+        && (!('deviceTokens' in request.resource.data) || request.resource.data.deviceTokens is list);
+      allow delete: if false;
+
+      match /notifications/{notificationId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['message','type','timestamp','isRead','isStale'])
+          && request.resource.data.message is string
+          && request.resource.data.type is string
+          && request.resource.data.timestamp == request.time
+          && request.resource.data.isRead is bool
+          && request.resource.data.isStale is bool;
+        allow update: if isOwner(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead','isStale'])
+          && request.resource.data.isRead is bool
+          && request.resource.data.isStale is bool;
+        allow delete: if isOwner(userId);
+      }
+      match /todos/{todoId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Public directory contains only a username and display name, never email or tokens.
+    match /public_profiles/{userId} {
+      allow get, list: if signedIn();
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['username','displayName','createdAt'])
+        && request.resource.data.keys().hasAll(['username','displayName'])
+        && request.resource.data.username is string
+        && request.resource.data.displayName is string
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp);
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username','displayName'])
+        && request.resource.data.username is string
+        && request.resource.data.displayName is string;
+      allow delete: if false;
+    }
+
+    match /todos/{todoId} {
+      allow get, list: if signedIn() && (
+        (resource.data.groupId == null && resource.data.createdBy == request.auth.uid)
+        || (resource.data.groupId is string && isGroupMember(resource.data.groupId))
+      );
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['title','location','isCompleted','createdBy','createdByName','groupId','startTime','endTime','reminderTime','reminderEnabled','timestamp','comments','priority','progress','triggeredMilestones'])
+        && request.resource.data.keys().hasAll(['title','location','isCompleted','createdBy','createdByName','groupId','startTime','endTime','reminderTime','reminderEnabled','timestamp','comments','priority','progress','triggeredMilestones'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.createdByName is string
+        && request.resource.data.isCompleted == false
+        && request.resource.data.progress == 0
+        && request.resource.data.priority is string
+        && request.resource.data.comments is list
+        && request.resource.data.triggeredMilestones is list
+        && request.resource.data.reminderEnabled is bool
+        && request.resource.data.timestamp == request.time
+        && (request.resource.data.location == null || request.resource.data.location is string)
+        && (request.resource.data.groupId == null || (request.resource.data.groupId is string && isGroupMember(request.resource.data.groupId)))
+        && (request.resource.data.startTime == null || request.resource.data.startTime is timestamp)
+        && (request.resource.data.endTime == null || request.resource.data.endTime is timestamp)
+        && (request.resource.data.reminderTime == null || request.resource.data.reminderTime is timestamp);
+
+      allow update: if signedIn()
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.groupId == resource.data.groupId
+        && request.resource.data.timestamp == resource.data.timestamp
+        && request.resource.data.comments is list
+        && request.resource.data.comments.hasAll(resource.data.comments)
+        && (
+          (isTaskOwnerOrAdmin()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'title','location','isCompleted','createdByName','startTime','endTime',
+              'reminderTime','reminderEnabled','comments','priority','progress','triggeredMilestones'
+            ])
+            && (!('progress' in request.resource.data)
+              || (request.resource.data.progress is int
+                && request.resource.data.progress >= 0
+                && request.resource.data.progress <= 100
+                && request.resource.data.isCompleted == (request.resource.data.progress == 100))))
+          ||
+          (resource.data.groupId is string
+            && isGroupMember(resource.data.groupId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCompleted','comments','progress'])
+            && (!('progress' in request.resource.data)
+              || (request.resource.data.progress in [0, 100]
+                && request.resource.data.isCompleted == (request.resource.data.progress == 100))))
+        );
+      allow delete: if isTaskOwnerOrAdmin();
+    }
+
+    match /groups/{groupId} {
+      allow get, list: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name','founder','createdBy','admins','coordinators','members','pendingApplications','customWelcomeNote'])
+        && request.resource.data.keys().hasAll(['name','founder','createdBy','admins','coordinators','members','pendingApplications','customWelcomeNote'])
+        && request.resource.data.founder == request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.auth.uid in request.resource.data.admins
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.name is string
+        && request.resource.data.admins is list
+        && request.resource.data.coordinators is list
+        && request.resource.data.members is list
+        && request.resource.data.pendingApplications is map
+        && request.resource.data.customWelcomeNote is string;
+      allow update: if signedIn()
+        && request.resource.data.founder == resource.data.founder
+        && request.resource.data.createdBy == resource.data.createdBy
+        && (
+          (isGroupAdmin(groupId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['admins','coordinators','members','pendingApplications','customWelcomeNote'])
+            && request.resource.data.admins is list
+            && request.resource.data.coordinators is list
+            && request.resource.data.members is list
+            && request.resource.data.pendingApplications is map
+            && request.resource.data.customWelcomeNote is string)
+          ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingApplications'])
+            && request.resource.data.pendingApplications is map
+            && resource.data.pendingApplications is map
+            && request.resource.data.pendingApplications.diff(resource.data.pendingApplications).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.pendingApplications[request.auth.uid] is map
+            && request.resource.data.pendingApplications[request.auth.uid].keys().hasOnly(['email','displayName','approvals','oneWayMessage'])
+            && request.resource.data.pendingApplications[request.auth.uid].email == request.auth.token.email)
+        );
+      allow delete: if signedIn() && request.auth.uid == resource.data.founder;
+
+      match /general_chats/{messageId} {
+        allow read: if isGroupMember(groupId);
+        allow create: if isGroupMember(groupId)
+          && request.resource.data.keys().hasOnly(['senderId','senderName','senderRole','text','timestamp'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.senderRole is string
+          && request.resource.data.text is string
+          && request.resource.data.timestamp == request.time;
+        allow update, delete: if false;
+      }
+      match /applications/{candidateUid}/messages/{messageId} {
+        allow read: if signedIn() && (request.auth.uid == candidateUid || isGroupAdmin(groupId));
+        allow create: if signedIn() && (request.auth.uid == candidateUid || isGroupAdmin(groupId))
+          && request.resource.data.keys().hasOnly(['senderId','senderName','senderRole','text','timestamp'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.senderRole is string
+          && request.resource.data.text is string
+          && request.resource.data.timestamp == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /direct_chats/{roomId}/messages/{messageId} {
+      allow read: if isDirectChatParticipant(roomId);
+      allow create: if isDirectChatParticipant(roomId)
+        && request.resource.data.keys().hasOnly(['senderId','senderName','senderRole','text','timestamp'])
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.senderName is string
+        && request.resource.data.senderRole is string
+        && request.resource.data.text is string
+        && request.resource.data.timestamp == request.time;
+      allow update, delete: if false;
+    }
+
+    match /usernames_registry/{docId} {
+      allow read, write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
